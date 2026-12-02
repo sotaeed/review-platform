@@ -21,7 +21,7 @@ backend/
     catalog/               # Catalog-модуль (об'єкти, категорії, пошук) FR-05–FR-09, FR-18
     reviews/               # Reviews-модуль (відгуки, рейтинг)        FR-10–FR-14
     moderation/            # Moderation-модуль (скарги, модерація)    FR-15–FR-17, FR-19
-  tests/                   # unit-тести сервісів (pytest)
+  tests/                   # unit-, компонентні та системні тести (pytest + pytest-django + pytest-cov)
 frontend/
   package.json             # React, Vite, Axios, React Router
   vite.config.js
@@ -32,7 +32,7 @@ frontend/
     context/AuthContext.jsx# AuthContext (збереження JWT та профілю)
     components/Navbar.jsx  # верхня панель навігації
     pages/                 # CatalogPage, ObjectPage, LoginPage, RegisterPage, ModerationPage
-docs/                      # архітектура
+docs/                      # архітектура, звіт Лаб 6 (lab6_test_report.md), Postman-колекція (review_platform_postman.json)
 ```
 
 У кожному застосунку бекенду шари: `views` → `services` → `repositories` → `models`.
@@ -93,13 +93,16 @@ npm run dev
 Відкрити у браузері: <http://localhost:5173>
 Збірка production-бандлу: `npm run build` (результат у `frontend/dist/`).
 
-### 3. Тести
+### 3. Тести та Postman-колекція
 
 ```powershell
 cd backend
-pytest                              # unit-тести ReviewService (InMemoryReviewRepository, без БД)
-python manage.py test apps.reviews  # інтеграційний тест REST API (JWT, відгуки, рейтинг, модерація)
+pytest --cov=apps --cov-report=term-missing   # усі 70 тестів (unit, component, system) + покриття 99%
+pytest -m unit                                # лише ізольовані unit-тести без БД (46 тестів)
+python manage.py test apps.reviews            # інтеграційний тест REST API (Django APITestCase)
 ```
+
+Для ручного та напівавтоматичного тестування REST API у **Postman** імпортуйте колекцію v2.1: [docs/review_platform_postman.json](docs/review_platform_postman.json) (змінні `baseUrl = http://localhost:8000`, `accessToken`, `moderatorAccessToken` заповнюються автоматично у Test-скриптах). Детальний звіт про тестування: [docs/lab6_test_report.md](docs/lab6_test_report.md).
 
 ## Основні ендпоінти REST API
 

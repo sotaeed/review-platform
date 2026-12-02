@@ -1,0 +1,1157 @@
+{
+  "info": {
+    "_postman_id": "b6d9f3a4-8c5e-4e11-9d2a-6f8b2a1c4e90",
+    "name": "Review Platform REST API",
+    "description": "Колекція запитів Postman v2.1 для тестування та валідації REST API платформи відгуків review-platform (Лабораторні роботи №5–№6).\n\nПеред запуском:\n1. Запустіть бекенд: python manage.py runserver (http://localhost:8000)\n2. Заповніть демо-дані: python manage.py seed_demo (створює 4 категорії, 4 об'єкти та модератора moderator / mod123456).\n\nЗмінні колекції (accessToken, moderatorAccessToken, objectId, reviewId, complaintId, userId) оновлюються автоматично в Test-скриптах.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "moderatorAccessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "objectId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "reviewId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "complaintId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "2",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response time < 200ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});",
+                  "pm.test('Status is ok and database reported', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('ok');",
+                  "    pm.expect(data).to.have.property('database');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Перевірка доступності Django REST Framework та підключення до БД (NFR-04)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Accounts (Auth & Profile)",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.access) {",
+                  "    pm.collectionVariables.set('accessToken', data.access);",
+                  "}",
+                  "if (data.refresh) {",
+                  "    pm.collectionVariables.set('refreshToken', data.refresh);",
+                  "}",
+                  "if (data.user && data.user.id) {",
+                  "    pm.collectionVariables.set('userId', String(data.user.id));",
+                  "}",
+                  "pm.test('Returns user profile and JWT tokens', function () {",
+                  "    pm.expect(data).to.have.property('user');",
+                  "    pm.expect(data).to.have.property('access');",
+                  "    pm.expect(data).to.have.property('refresh');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student_demo\",\n  \"email\": \"student_demo@kpi.ua\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/register/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "register",
+                ""
+              ]
+            },
+            "description": "Реєстрація нового користувача (FR-01). Автоматично зберігає accessToken, refreshToken та userId."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (User) — auto-save accessToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('JWT access token received and saved', function () {",
+                  "    pm.expect(data).to.have.property('access');",
+                  "    pm.expect(data).to.have.property('refresh');",
+                  "    pm.expect(data).to.have.property('user');",
+                  "});",
+                  "if (data.access) {",
+                  "    pm.collectionVariables.set('accessToken', data.access);",
+                  "}",
+                  "if (data.refresh) {",
+                  "    pm.collectionVariables.set('refreshToken', data.refresh);",
+                  "}",
+                  "if (data.user && data.user.id) {",
+                  "    pm.collectionVariables.set('userId', String(data.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"student_demo\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/login/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "login",
+                ""
+              ]
+            },
+            "description": "Автентифікація користувача (FR-02). Тест-скрипт автоматично зберігає JWT access у змінну колекції accessToken."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh JWT Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.access) {",
+                  "    pm.collectionVariables.set('accessToken', data.access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/token/refresh/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "token",
+                "refresh",
+                ""
+              ]
+            },
+            "description": "Оновлення accessToken за допомогою refreshToken (FR-02)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current Profile (/me/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Profile contains expected fields', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.all.keys('id', 'username', 'email', 'role', 'is_blocked', 'date_joined');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/me/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "me",
+                ""
+              ]
+            },
+            "description": "Перегляд профілю поточного авторизованого користувача (FR-03)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Catalog",
+      "item": [
+        {
+          "name": "List Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns array of categories', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/categories/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "categories",
+                ""
+              ]
+            },
+            "description": "Список усіх категорій об'єктів (FR-18)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Catalog Objects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const items = pm.response.json();",
+                  "pm.test('Returns array of catalog objects', function () {",
+                  "    pm.expect(items).to.be.an('array');",
+                  "});",
+                  "if (items.length > 0 && items[0].id) {",
+                  "    pm.collectionVariables.set('objectId', String(items[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/objects/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "objects",
+                ""
+              ]
+            },
+            "description": "Отримання каталогу об'єктів (FR-05). Автоматично зберігає ID першого об'єкта у змінну objectId."
+          },
+          "response": []
+        },
+        {
+          "name": "Search & Filter Catalog Objects",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response time < 200ms', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/objects/?search=Політехніка&category=places&ordering=-rating",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "objects",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Політехніка",
+                  "description": "Пошук за назвою або описом"
+                },
+                {
+                  "key": "category",
+                  "value": "places",
+                  "description": "Slug або ID категорії"
+                },
+                {
+                  "key": "ordering",
+                  "value": "-rating",
+                  "description": "rating | -rating | newest | oldest | name | -name | reviews"
+                }
+              ]
+            },
+            "description": "Пошук, фільтрація за категорією та сортування об'єктів каталогу (FR-07, FR-08)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Catalog Object Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains rating statistics', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('average_rating');",
+                  "    pm.expect(data).to.have.property('reviews_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/objects/{{objectId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "objects",
+                "{{objectId}}",
+                ""
+              ]
+            },
+            "description": "Детальна картка об'єкта каталогу з поточним рейтингом та кількістю відгуків (FR-06)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Catalog Object",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.id) {",
+                  "    pm.collectionVariables.set('objectId', String(data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Коворкінг «Бібліотека КПІ»\",\n  \"description\": \"Тихий простір для навчання та командної роботи з швидким Wi-Fi.\",\n  \"category_id\": 1,\n  \"location_or_url\": \"м. Київ, пр-т Берестейський, 37\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/catalog/objects/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "catalog",
+                "objects",
+                ""
+              ]
+            },
+            "description": "Додавання нового об'єкта каталогу авторизованим незаблокованим користувачем (FR-09)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Reviews",
+      "item": [
+        {
+          "name": "List Visible Reviews for Object",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Returns array of VISIBLE reviews', function () {",
+                  "    const list = pm.response.json();",
+                  "    pm.expect(list).to.be.an('array');",
+                  "    list.forEach(r => pm.expect(r.status).to.eql('VISIBLE'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/object/{{objectId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "object",
+                "{{objectId}}",
+                ""
+              ]
+            },
+            "description": "Список видимих (VISIBLE) відгуків обраного об'єкта (FR-13)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.id) {",
+                  "    pm.collectionVariables.set('reviewId', String(data.id));",
+                  "}",
+                  "pm.test('Review created with VISIBLE status', function () {",
+                  "    pm.expect(data.status).to.eql('VISIBLE');",
+                  "    pm.expect(data.rating).to.be.within(1, 5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"text\": \"Чудовий сервіс, швидкий Wi-Fi та дуже смачна кава!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/object/{{objectId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "object",
+                "{{objectId}}",
+                ""
+              ]
+            },
+            "description": "Створення відгуку з оцінкою 1–5 та автоматичним перерахунком рейтингу об'єкта (FR-10, FR-14). Автоматично зберігає reviewId."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Own Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Rating updated', function () {",
+                  "    pm.expect(pm.response.json().rating).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"text\": \"Оновлений відгук: все добре, але ввечері буває черга.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/{{reviewId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "{{reviewId}}",
+                ""
+              ]
+            },
+            "description": "Редагування власного відгуку з автоматичним перерахунком рейтингу (FR-11, FR-14)."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Own Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/{{reviewId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "{{reviewId}}",
+                ""
+              ]
+            },
+            "description": "Видалення власного відгуку (або модератором) із перерахунком рейтингу (FR-12, FR-14). Не запускайте перед сценарієм скарги, якщо тестуєте модерацію цього ж відгуку."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Moderation",
+      "item": [
+        {
+          "name": "File Complaint on Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "if (data.id) {",
+                  "    pm.collectionVariables.set('complaintId', String(data.id));",
+                  "}",
+                  "pm.test('Complaint has PENDING status', function () {",
+                  "    pm.expect(data.status).to.eql('PENDING');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"review_id\": {{reviewId}},\n  \"reason\": \"Підозра на рекламний спам та порушення правил спільноти\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/moderation/complaints/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "moderation",
+                "complaints",
+                ""
+              ]
+            },
+            "description": "Подання скарги авторизованим користувачем на відгук (FR-15). Автоматично зберігає complaintId."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Moderator) — auto-save moderatorAccessToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const data = pm.response.json();",
+                  "pm.test('Authenticated as MODERATOR or ADMIN', function () {",
+                  "    pm.expect(['MODERATOR', 'ADMIN']).to.include(data.user.role);",
+                  "});",
+                  "if (data.access) {",
+                  "    pm.collectionVariables.set('moderatorAccessToken', data.access);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"moderator\",\n  \"password\": \"mod123456\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/accounts/login/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "login",
+                ""
+              ]
+            },
+            "description": "Вхід під обліковим записом демо-модератора (створюється командою python manage.py seed_demo). Зберігає токен у moderatorAccessToken."
+          },
+          "response": []
+        },
+        {
+          "name": "List Complaints Queue (Moderator)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('moderatorAccessToken')) {",
+                  "    pm.collectionVariables.set('moderatorAccessToken', pm.collectionVariables.get('accessToken'));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const list = pm.response.json();",
+                  "pm.test('Returns array of complaints', function () {",
+                  "    pm.expect(list).to.be.an('array');",
+                  "});",
+                  "if (list.length > 0 && list[0].id) {",
+                  "    pm.collectionVariables.set('complaintId', String(list[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moderatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/moderation/complaints/?status=PENDING",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "moderation",
+                "complaints",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "description": "Опціонально: PENDING | RESOLVED | REJECTED"
+                }
+              ]
+            },
+            "description": "Перегляд черги скарг модератором із фільтрацією за статусом (FR-16)."
+          },
+          "response": []
+        },
+        {
+          "name": "Resolve Complaint — HIDE_REVIEW (Moderator)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('moderatorAccessToken')) {",
+                  "    pm.collectionVariables.set('moderatorAccessToken', pm.collectionVariables.get('accessToken'));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Complaint resolved and review hidden', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.status).to.eql('RESOLVED');",
+                  "    pm.expect(data.review_status).to.eql('HIDDEN');",
+                  "    pm.expect(data.resolved_by_username).to.not.be.null;",
+                  "    pm.expect(data.resolved_at).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moderatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"HIDE_REVIEW\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/moderation/complaints/{{complaintId}}/resolve/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "moderation",
+                "complaints",
+                "{{complaintId}}",
+                "resolve",
+                ""
+              ]
+            },
+            "description": "Розгляд скарги модератором (FR-16, FR-19). action: HIDE_REVIEW (приховати відгук і перерахувати рейтинг) або REJECT (відхилити скаргу)."
+          },
+          "response": []
+        },
+        {
+          "name": "Block / Unblock User (Moderator)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('moderatorAccessToken')) {",
+                  "    pm.collectionVariables.set('moderatorAccessToken', pm.collectionVariables.get('accessToken'));",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('User block state updated', function () {",
+                  "    pm.expect(pm.response.json()).to.have.property('is_blocked');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{moderatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_blocked\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/moderation/users/{{userId}}/block/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "moderation",
+                "users",
+                "{{userId}}",
+                "block",
+                ""
+              ]
+            },
+            "description": "Блокування або розблокування користувача модератором (FR-17). Передайте is_blocked: false для розблокування."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
