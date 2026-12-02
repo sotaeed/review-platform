@@ -1,0 +1,5 @@
+[run]
+source = apps
+omit =
+    */migrations/*
+    */tests.py
